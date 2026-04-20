@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESG SketchHub | ESG智绘工坊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.8/index.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #fafafa;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --accent-blue: #0071e3;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow-soft: 0 2px 12px -2px rgba(0, 0, 0, 0.04);
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+        }
+        .glass-card {
+            background: #ffffff;
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px -8px rgba(0,0,0,0.08);
+            border-color: rgba(0,0,0,0.1);
+        }
+        .glass-card > * { will-change: transform; backface-visibility: hidden; }
+        .glass-card:hover > * { filter: none !important; }
+        h1, h2, h3, h4 { letter-spacing: -0.02em; }
+        .section-title { font-size: 2.5rem; font-weight: 700; line-height: 1.2; }
+        
+        .reveal { opacity: 0; transform: translateY(24px); transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        
+        .nav-link { position: relative; transition: color 0.3s; }
+        .nav-link::after {
+            content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1.5px;
+            background: var(--accent-blue); transition: width 0.3s ease;
+        }
+        .nav-link.active::after, .nav-link:hover::after { width: 100%; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c0c0c0; }
+
+        .toc-item { 
+            padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.85rem; color: var(--text-secondary);
+            border-left: 2px solid transparent;
+        }
+        .toc-item:hover { background: rgba(0,113,227,0.05); color: var(--text-primary); }
+        .toc-item.active { background: rgba(0,113,227,0.08); color: var(--text-primary); border-left-color: var(--accent-blue); font-weight: 500; }
+
+        .step-indicator { transition: all 0.3s; }
+        .step-indicator.active { background: var(--accent-blue); }
+        .step-indicator.completed { background: var(--accent-blue); opacity: 0.5; }
+
+        .quote-highlight { 
+            border-left: 3px solid var(--accent-blue); padding-left: 16px; margin: 24px 0;
+            font-size: 1.125rem; font-weight: 500; color: var(--text-primary); font-style: italic;
+        }
+
+        #mobile-menu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        #mobile-menu.open { max-height: 400px; }
+
+        /* Hero styles */
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-content {
+            text-align: center;
+            z-index: 1;
+            max-width: 800px;
+            padding: 0 24px;
+        }
+        .hero-title {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: heroIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.15s forwards;
+        }
+        .hero-subtitle {
+            font-size: clamp(0.95rem, 2vw, 1.15rem);
+            color: var(--text-secondary);
+            margin-top: 20px;
+            max-width: 520px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.7;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: heroIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.35s forwards;
+        }
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            animation: heroIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.7s forwards;
+        }
+        .scroll-hint span {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 8px;
+        }
+        .scroll-arrow {
+            animation: scrollBounce 2s ease-in-out infinite;
+            display: inline-block;
+        }
+        @keyframes heroIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scrollBounce {
+            0%, 100% { transform: translateY(0); opacity: 0.4; }
+            50% { transform: translateY(6px); opacity: 1; }
+        }
+
+        /* Parallax orbs */
+        .hero-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .orb-a { width: 500px; height: 500px; background: var(--accent-blue); top: -10%; right: -5%; }
+        .orb-b { width: 400px; height: 400px; background: #34c759; bottom: -10%; left: -5%; }
+
+        /* Dashboard */
+        .chart-container { position: relative; height: 200px; width: 100%; }
+
+        /* Report preview */
+        .report-page {
+            background: white;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 48px;
+        }
+
+        /* Section transitions */
+        .section-fade { position: relative; }
+        .section-fade::before {
+            content: ''; position: absolute; top: -60px; left: 0; right: 0; height: 60px;
+            background: linear-gradient(to bottom, transparent, var(--bg-primary));
+            pointer-events: none; z-index: 1;
+        }
+
+        /* Card glow */
+        .value-card { position: relative; overflow: hidden; }
+        .value-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(0,113,227,0.04) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .value-card:hover::before { opacity: 1; }
+
+        /* Breadcrumb */
+        .breadcrumb { font-size: 0.8rem; color: var(--text-secondary); }
+        .breadcrumb a { color: var(--accent-blue); text-decoration: none; }
+        .breadcrumb a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass border-b border-gray-100/50 transition-all duration-300" id="main-nav">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-14">
+                <a href="#home" class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold text-[10px]">ESG</div>
+                    <span class="font-semibold text-lg tracking-tight text-blue-600">ESG SketchHub</span>
+                </a>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#home" class="nav-link text-sm font-medium text-gray-700 hover:text-gray-900 active">首页</a>
+                    <a href="#corporate" class="nav-link text-sm font-medium text-gray-700 hover:text-gray-900">企业ESG报告编制</a>
+                    <a href="#personal" class="nav-link text-sm font-medium text-gray-700 hover:text-gray-900">个人可持续发展报告编制</a>
+                    <a href="#log" class="nav-link text-sm font-medium text-gray-700 hover:text-gray-900">创作者日志</a>
+                </div>
+                <button class="md:hidden p-2 text-gray-600" onclick="toggleMobileMenu()">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+            <div id="mobile-menu" class="md:hidden">
+                <a href="#home" class="block py-3 text-sm font-medium text-gray-700 border-b border-gray-100">首页</a>
+                <a href="#corporate" class="block py-3 text-sm font-medium text-gray-700 border-b border-gray-100">企业ESG报告编制</a>
+                <a href="#personal" class="block py-3 text-sm font-medium text-gray-700 border-b border-gray-100">个人可持续发展报告编制</a>
+                <a href="#log" class="block py-3 text-sm font-medium text-gray-700">创作者日志</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Section -->
+    <section id="home" class="hero-section bg-white">
+        <div class="hero-orb orb-a"></div>
+        <div class="hero-orb orb-b"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">ESG SketchHub：构建您的可<br>持续叙事</h1>
+            <p class="hero-subtitle">从报告编制到自我洞察，我们提供清晰工具与指引，助您开启可持续发展之旅</p>
+        </div>
+        <div class="scroll-hint cursor-pointer" onclick="document.getElementById('cards-section').scrollIntoView({behavior:'smooth'})">
+            <span>探索更多</span>
+            <div class="scroll-arrow">
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- Value Cards Section -->
+    <section id="cards-section" class="py-20 bg-white section-fade">
+        <div class="max-w-6xl mx-auto px-6 lg:px-8">
+            <div class="grid md:grid-cols-2 gap-6 mb-16">
+                <!-- Enterprise Card -->
+                <div class="value-card glass-card p-8 reveal cursor-pointer group" onclick="document.getElementById('corporate').scrollIntoView({behavior:'smooth'})" onmousemove="cardGlow(event,this)">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                        </div>
+                        <h3 class="text-xl font-semibold">为企业：编制专业ESG报告</h3>
+                    </div>
+                    <ul class="space-y-3 mb-6 text-gray-600 text-sm">
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>遵循主流标准（GRI, TCFD, 交易所《指引》）</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>聚焦实质性议题与管理流程</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>结构化数据披露与合规校验</span>
+                        </li>
+                    </ul>
+                    <span class="text-blue-600 text-sm font-medium group-hover:underline">进入企业ESG指南 →</span>
+                </div>
+
+                <!-- Personal Card -->
+                <div class="value-card glass-card p-8 reveal cursor-pointer group" style="transition-delay:0.08s" onclick="document.getElementById('personal').scrollIntoView({behavior:'smooth'})" onmousemove="cardGlow(event,this)">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-600 group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        </div>
+                        <h3 class="text-xl font-semibold">为个人：开启可持续发展审计</h3>
+                    </div>
+                    <ul class="space-y-3 mb-6 text-gray-600 text-sm">
+                        <li class="flex items-start gap-2">
+                            <span class="text-green-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>借鉴ESG框架管理个人发展</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-green-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>提供自我评估工具与报告模板</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-green-500 mt-0.5 flex-shrink-0">●</span>
+                            <span>实现个人治理、环境、社会的系统平衡</span>
+                        </li>
+                    </ul>
+                    <span class="text-green-600 text-sm font-medium group-hover:underline">开启个人ESG探索 →</span>
+                </div>
+            </div>
+
+            <div class="text-center reveal" style="transition-delay:0.12s">
+                <div class="inline-block p-8 rounded-2xl bg-gray-50 border border-gray-100 max-w-xl">
+                    <svg class="w-6 h-6 text-gray-300 mx-auto mb-3" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
+                    <p class="text-base text-gray-700 font-medium leading-relaxed mb-3">"ESG理念不在于妆点门面，而应成为企业强健筋骨、行稳致远的'内功'。"</p>
+                    <a href="#log" class="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors">
+                        <span>阅读项目初心</span>
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Corporate ESG Section -->
+    <section id="corporate" class="py-16 bg-gray-50/50">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="mb-10 reveal">
+                <div class="breadcrumb mb-3">
+                    <a href="#home">首页</a> <span class="mx-1">/</span> <span>企业ESG报告编制</span>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">企业ESG报告编制完整指南</h2>
+                <p class="text-gray-500 text-sm max-w-2xl">本指南依据GRI、TCFD等主流标准，提供从启动到发布的完整路径。逻辑主线：治理引领 → 战略聚焦 → 绩效披露 → 未来承诺。</p>
+            </div>
+            <div class="flex flex-col lg:flex-row gap-10">
+                <!-- Sidebar TOC -->
+                <aside class="lg:w-56 flex-shrink-0">
+                    <div class="sticky top-16">
+                        <h4 class="text-xs font-semibold text-gray-400 uppercase mb-3 tracking-widest">导航目录</h4>
+                        <nav id="corporate-toc" class="space-y-0.5"></nav>
+                    </div>
+                </aside>
+                <!-- Main Content -->
+                <main class="flex-1 space-y-10" id="corporate-content">
+                    <!-- Part 1 -->
+                    <div id="corp-1" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第一部分：开篇与总览</h3>
+                        <div class="space-y-6">
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold text-base mb-3">1.1 董事长/CEO致辞</h4>
+                                <p class="text-sm text-gray-500 mb-4 bg-gray-50 p-3 rounded-lg border-l-2 border-gray-200">核心定位：以第一人称，从最高管理者视角，阐述ESG与公司长期价值创造的内在联系。</p>
+                                <div class="grid md:grid-cols-2 gap-4 text-sm">
+                                    <div class="bg-green-50/60 p-4 rounded-lg">
+                                        <strong class="text-green-700 block mb-2 text-xs uppercase tracking-wide">✓ 叙述结构（四段式）</strong>
+                                        <ol class="list-decimal list-inside space-y-1.5 text-gray-700">
+                                            <li><strong>开篇定调</strong>：连接时代与战略，重申价值观。</li>
+                                            <li><strong>年度聚焦</strong>：治理引领与关键成果，展现ESG如何助力业务。</li>
+                                            <li><strong>坦诚反思</strong>：直面挑战与改进承诺，建立信任。</li>
+                                            <li><strong>展望未来</strong>：明确承诺与号召，凝聚共识。</li>
+                                        </ol>
+                                    </div>
+                                    <div class="bg-red-50/60 p-4 rounded-lg">
+                                        <strong class="text-red-700 block mb-2 text-xs uppercase tracking-wide">⚠️ 需避免的误区</strong>
+                                        <ul class="list-disc list-inside space-y-1.5 text-gray-700">
+                                            <li>空洞口号：避免只有"高度重视"等套话。</li>
+                                            <li>数据堆砌：致辞是"道"，绩效章节才是"术"。</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold text-base mb-3">1.2 关于本报告</h4>
+                                <div class="space-y-4 text-sm text-gray-700">
+                                    <p><strong>1.2.1 报告目的与原则</strong>：简明陈述核心目标和遵循原则（重要性、量化、平衡性、一致性）。</p>
+                                    <p><strong>1.2.2 报告周期与时间范围</strong>：明确覆盖时间段，通常与财务年度保持一致。</p>
+                                    <p><strong>1.2.3 报告范围与边界</strong>：区分组织边界（合并报表范围）和议题边界（实质性议题）。</p>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-xs border-collapse mt-2">
+                                            <thead><tr class="bg-gray-50"><th class="border p-2 text-left">标准/框架</th><th class="border p-2 text-left">核心定位与特点</th><th class="border p-2 text-left">适用场景</th></tr></thead>
+                                            <tbody>
+                                                <tr><td class="border p-2 font-medium">GRI</td><td class="border p-2">最全面的多利益相关方标准</td><td class="border p-2">全面展示绩效</td></tr>
+                                                <tr><td class="border p-2 font-medium">TCFD/ISSB</td><td class="border p-2">专注气候相关财务信息披露</td><td class="border p-2">所有企业</td></tr>
+                                                <tr><td class="border p-2 font-medium">SASB</td><td class="border p-2">行业特定财务实质性指标</td><td class="border p-2">上市公司</td></tr>
+                                                <tr><td class="border p-2 font-medium">SDGs</td><td class="border p-2">17个目标的全球发展议程</td><td class="border p-2">对标沟通</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p><strong>1.2.4 编制依据与参照标准</strong>：以国内《指引》为纲，用GRI做全面补充，按ISSB/TCFD框架分析气候议题。</p>
+                                    <p><strong>1.2.5 数据说明与可靠性</strong>：说明数据来源、统计方法、计算依据及外部鉴证情况。</p>
+                                    <p><strong>1.2.6 获取方式与联系方式</strong>：提供下载渠道和意见反馈入口。</p>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold text-base mb-3">1.3 关于我们 & 1.4 企业可持续发展战略与愿景</h4>
+                                <p class="text-sm text-gray-600 mb-3">确立身份认同，勾勒业务版图与影响力。</p>
+                                <div class="grid md:grid-cols-2 gap-4">
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <strong class="text-gray-800 text-sm">公司简介要点</strong>
+                                        <ul class="mt-2 space-y-1 text-sm text-gray-600">
+                                            <li>• 企业画像与发展历程（时间轴）</li>
+                                            <li>• 组织文化与核心价值观</li>
+                                            <li>• 业务版图与市场地位</li>
+                                        </ul>
+                                    </div>
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <strong class="text-gray-800 text-sm">战略蓝图（总-分-总）</strong>
+                                        <ul class="mt-2 space-y-1 text-sm text-gray-600">
+                                            <li>• 战略根基：核心价值与可持续愿景</li>
+                                            <li>• 战略制定：治理引领与双重重要性</li>
+                                            <li>• 战略融合：创造商业价值与风险管理</li>
+                                            <li>• 目标承诺：SMART原则量化目标</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 2 -->
+                    <div id="corp-2" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第二部分：可持续发展治理与战略</h3>
+                        <div class="glass-card p-6 space-y-5">
+                            <p class="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">💡 <strong>设立ESG工作小组三步走</strong>：启动与顶层设计 → 组建与明确职责 → 正式运作与迭代优化。</p>
+                            <div>
+                                <h4 class="font-semibold mb-3">2.1 可持续发展治理</h4>
+                                <div class="grid md:grid-cols-3 gap-4 text-sm">
+                                    <div class="border p-3 rounded-lg"><strong>董事会监督</strong><p class="mt-1 text-gray-500">明确主体、职权来源、成员独立性、会议频次。</p></div>
+                                    <div class="border p-3 rounded-lg"><strong>管理层执行</strong><p class="mt-1 text-gray-500">明确执行机构、常规运作机制、汇报路径。</p></div>
+                                    <div class="border p-3 rounded-lg"><strong>激励与问责</strong><p class="mt-1 text-gray-500">ESG绩效与高管薪酬挂钩，披露KPI权重。</p></div>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t">
+                                <h4 class="font-semibold mb-3">2.2 战略与实质性议题</h4>
+                                <div class="bg-gray-50 p-4 rounded-lg text-sm">
+                                    <strong>实质性议题矩阵绘制步骤：</strong>
+                                    <ol class="list-decimal list-inside mt-2 space-y-1 text-gray-700">
+                                        <li><strong>识别过程</strong>：列出利益相关方，收集关注点，形成初步议题库。</li>
+                                        <li><strong>双重重要性评估</strong>：从两个维度打分（1-5分）。</li>
+                                        <li><strong>绘图与排序</strong>：绘制矩阵，确定高度实质性议题。</li>
+                                        <li><strong>关键议题说明</strong>：对核心议题深度解读。</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 3 -->
+                    <div id="corp-3" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第三部分：环境绩效 (E)</h3>
+                        <div class="space-y-6">
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">3.1 应对气候变化</h4>
+                                <div class="grid md:grid-cols-2 gap-6 text-sm">
+                                    <div><strong class="block mb-1">3.1.1 碳排放数据</strong><p class="text-gray-600">披露核算标准与组织边界。分范围披露范围1、范围2、范围3数据。计算强度指标。</p></div>
+                                    <div><strong class="block mb-1">3.1.2 减排目标与路径</strong><p class="text-gray-600">目标需明确、科学。分阶段路线图。具体举措量化。</p></div>
+                                </div>
+                                <div class="mt-4 bg-gray-50 p-3 rounded-lg text-sm"><strong>3.1.3 气候相关风险与机遇 (TCFD)</strong><p class="mt-1 text-gray-600">识别转型与物理风险，进行情景分析，阐明低碳转型价值。</p></div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">3.2 污染防治与生态系统保护</h4>
+                                <div class="grid md:grid-cols-2 gap-4 text-sm">
+                                    <div class="border p-3 rounded-lg"><strong>污染物排放管理</strong><ul class="mt-1 space-y-1 text-gray-500"><li>• 管理方针与量化目标</li><li>• 管理体系与合规保障</li><li>• 关键数据：废气、废水、废弃物</li><li>• 减排措施与最佳实践</li></ul></div>
+                                    <div class="border p-3 rounded-lg"><strong>生物多样性保护</strong><ul class="mt-1 space-y-1 text-gray-500"><li>• 政策承诺与影响评估</li><li>• 保护与修复行动</li><li>• 供应链管理</li><li>• 目标与绩效度量</li></ul></div>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">3.3 资源利用与循环经济</h4>
+                                <div class="space-y-3 text-sm">
+                                    <p><strong>3.3.1 能源使用效率</strong>：披露总量与结构，计算能源强度指标。</p>
+                                    <p><strong>3.3.2 水资源管理</strong>：进行水资源压力评估。披露取水、用水、排水绩效。</p>
+                                    <p><strong>3.3.3 废弃物处理与循环经济</strong>：践行"3R"原则（减量化/再利用/资源化）。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 4 -->
+                    <div id="corp-4" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第四部分：社会绩效 (S)</h3>
+                        <div class="space-y-6">
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">4.1 乡村振兴与社会贡献 & 4.2 创新驱动与科技伦理</h4>
+                                <div class="grid md:grid-cols-2 gap-6 text-sm">
+                                    <div><strong class="block mb-1">4.1 乡村振兴</strong><p class="text-gray-600">产业振兴、人才振兴、乡村建设、文化生态。量化成效数据。</p></div>
+                                    <div><strong class="block mb-1">4.2 创新与科技伦理</strong><p class="text-gray-600">披露研发投入。设立伦理委员会，全生命周期伦理管理。</p></div>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">4.3 供应商与客户 & 4.4 员工</h4>
+                                <div class="space-y-4 text-sm">
+                                    <div class="bg-gray-50 p-4 rounded-lg"><strong>4.3 供应链与客户责任</strong><p class="mt-1 text-gray-600">供应链ESG审核、产品责任、数据安全与隐私保护。</p></div>
+                                    <div class="bg-gray-50 p-4 rounded-lg"><strong>4.4 员工权益与发展</strong><p class="mt-1 text-gray-600">员工构成、权益保障、职业发展、多元化与包容性、健康与安全、培训与发展。</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 5 -->
+                    <div id="corp-5" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第五部分：可持续发展相关治理 (G)</h3>
+                        <div class="glass-card p-6 space-y-4 text-sm">
+                            <p><strong>5.1 治理机制</strong>：明确董事会下属ESG委员会的构成、法定依据、核心职责清单、成员专业性证明及工作运行实效。</p>
+                            <p><strong>5.2 商业行为</strong>：反腐败政策与培训、举报人保护机制、ESG风险识别与应对流程。</p>
+                        </div>
+                    </div>
+
+                    <!-- Part 6 -->
+                    <div id="corp-6" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第六部分：指标与目标</h3>
+                        <div class="space-y-6">
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">6.1 关键绩效指标 (KPI) 汇总表</h4>
+                                <p class="text-sm text-gray-600 mb-3">提供标准化数据清单，便于查阅对比。</p>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-xs border-collapse">
+                                        <thead><tr class="bg-gray-50"><th class="border p-2">维度</th><th class="border p-2">关键绩效指标</th><th class="border p-2">单位</th><th class="border p-2">2023</th><th class="border p-2">2024</th><th class="border p-2">2025</th><th class="border p-2">2026目标</th></tr></thead>
+                                        <tbody>
+                                            <tr><td class="border p-2">E</td><td class="border p-2">温室气体排放(范围1&2)</td><td class="border p-2">吨CO₂e</td><td class="border p-2">120,000</td><td class="border p-2">115,000</td><td class="border p-2">110,000</td><td class="border p-2">≤105,000</td></tr>
+                                            <tr><td class="border p-2">S</td><td class="border p-2">员工可记录工伤事故率</td><td class="border p-2">次/20万工时</td><td class="border p-2">1.8</td><td class="border p-2">1.5</td><td class="border p-2">1.2</td><td class="border p-2">≤1.0</td></tr>
+                                            <tr><td class="border p-2">G</td><td class="border p-2">商业道德培训覆盖率</td><td class="border p-2">%</td><td class="border p-2">95%</td><td class="border p-2">98%</td><td class="border p-2">100%</td><td class="border p-2">100%</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <h4 class="font-semibold mb-3">6.2 过往绩效回顾 & 6.3 未来目标设定</h4>
+                                <p class="text-sm text-gray-600"><strong>回顾</strong>：采用"目标-结果-分析"框架。<strong>未来目标</strong>：遵循SMART原则。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 7 -->
+                    <div id="corp-7" class="reveal scroll-mt-20">
+                        <h3 class="text-xl font-bold mb-5 pb-3 border-b border-gray-100">第七部分：附录与索引</h3>
+                        <div class="glass-card p-6 space-y-4 text-sm">
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div class="border p-3 rounded-lg"><strong>7.1 GRI标准索引表</strong><p class="mt-1 text-gray-500">三栏表格：GRI准则引用、披露内容要求、报告对应位置。</p></div>
+                                <div class="border p-3 rounded-lg"><strong>7.2 TCFD建议索引表</strong><p class="mt-1 text-gray-500">围绕四大支柱建立索引。</p></div>
+                                <div class="border p-3 rounded-lg"><strong>7.3 关键绩效数据表</strong><p class="mt-1 text-gray-500">集中呈现核心KPI，包含至少连续3年历史数据。</p></div>
+                                <div class="border p-3 rounded-lg"><strong>7.4 第三方鉴证报告</strong><p class="mt-1 text-gray-500">提升报告公信力的最强工具。</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </section>
+
+    <!-- Personal ESG Section -->
+    <section id="personal" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="text-center mb-12 reveal">
+                <div class="breadcrumb mb-3">
+                    <a href="#home">首页</a> <span class="mx-1">/</span> <span>个人可持续发展报告编制</span>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">绘制您的人生可持续发展蓝图</h2>
+                <p class="text-gray-500 text-sm max-w-xl mx-auto">从模糊到清晰，从被动到主动，从孤立到系统。开启自我探索之旅。</p>
+            </div>
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Wizard -->
+                <div class="lg:w-1/2 reveal" style="transition-delay:0.08s">
+                    <div class="glass-card p-6 sticky top-16">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-bold" id="step-number">1</div>
+                                <span class="font-medium text-sm" id="step-title">报告概览</span>
+                            </div>
+                            <div class="flex gap-1">
+                                <div class="w-7 h-1 rounded-full bg-gray-900 step-indicator active" data-step="1"></div>
+                                <div class="w-7 h-1 rounded-full bg-gray-200 step-indicator" data-step="2"></div>
+                                <div class="w-7 h-1 rounded-full bg-gray-200 step-indicator" data-step="3"></div>
+                                <div class="w-7 h-1 rounded-full bg-gray-200 step-indicator" data-step="4"></div>
+                                <div class="w-7 h-1 rounded-full bg-gray-200 step-indicator" data-step="5"></div>
+                            </div>
+                        </div>
+
+                        <!-- Step 1 -->
+                        <div id="wizard-step-1" class="wizard-content space-y-3">
+                            <h3 class="text-base font-semibold mb-2">第一步：报告概览</h3>
+                            <label class="block text-sm font-medium text-gray-700">报告周期</label>
+                            <input type="text" id="input-period" placeholder="例：2025年1月 - 2025年12月" class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm">
+                            <label class="block text-sm font-medium text-gray-700 mt-3">个人宣言 (价值观/愿景/使命)</label>
+                            <textarea id="input-declaration" rows="3" placeholder="简述您的核心原则..." class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm"></textarea>
+                            <label class="block text-sm font-medium text-gray-700 mt-3">视觉风格偏好</label>
+                            <div class="flex gap-2 flex-wrap">
+                                <button type="button" class="style-btn px-3 py-1.5 text-xs rounded-full bg-gray-100 hover:bg-gray-200 transition" onclick="selectStyle(this)">极简数据流</button>
+                                <button type="button" class="style-btn px-3 py-1.5 text-xs rounded-full bg-gray-100 hover:bg-gray-200 transition" onclick="selectStyle(this)">自然手绘风</button>
+                                <button type="button" class="style-btn px-3 py-1.5 text-xs rounded-full bg-gray-100 hover:bg-gray-200 transition" onclick="selectStyle(this)">几何抽象</button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div id="wizard-step-2" class="wizard-content hidden space-y-3">
+                            <h3 class="text-base font-semibold mb-2">第二步：治理与战略</h3>
+                            <label class="block text-sm font-medium text-gray-700">选择您的实质性议题</label>
+                            <div id="issues-container" class="flex flex-wrap gap-2">
+                                <span class="issue-tag px-3 py-1.5 text-xs rounded-full bg-gray-50 text-gray-600 border border-gray-200 cursor-pointer hover:bg-gray-100 transition" onclick="toggleIssue(this)">技能成长</span>
+                                <span class="issue-tag px-3 py-1.5 text-xs rounded-full bg-gray-50 text-gray-600 border border-gray-200 cursor-pointer hover:bg-gray-100 transition" onclick="toggleIssue(this)">身心健康</span>
+                                <span class="issue-tag px-3 py-1.5 text-xs rounded-full bg-gray-50 text-gray-600 border border-gray-200 cursor-pointer hover:bg-gray-100 transition" onclick="toggleIssue(this)">财务自由</span>
+                                <span class="issue-tag px-3 py-1.5 text-xs rounded-full bg-gray-50 text-gray-600 border border-gray-200 cursor-pointer hover:bg-gray-100 transition" onclick="toggleIssue(this)">深度关系</span>
+                                <span class="issue-tag px-3 py-1.5 text-xs rounded-full bg-gray-50 text-gray-600 border border-gray-200 cursor-pointer hover:bg-gray-100 transition" onclick="toggleIssue(this)">社会贡献</span>
+                            </div>
+                            <label class="block text-sm font-medium text-gray-700 mt-3">内在董事会排序</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100"><input type="checkbox" class="board-member" value="理性董事"><span class="text-sm">理性董事</span></label>
+                                <label class="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100"><input type="checkbox" class="board-member" value="情感董事"><span class="text-sm">情感董事</span></label>
+                                <label class="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100"><input type="checkbox" class="board-member" value="价值观董事"><span class="text-sm">价值观董事</span></label>
+                                <label class="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100"><input type="checkbox" class="board-member" value="直觉董事"><span class="text-sm">直觉董事</span></label>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div id="wizard-step-3" class="wizard-content hidden space-y-3">
+                            <h3 class="text-base font-semibold mb-2">第三步：环境绩效 (个人资源)</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label class="block text-xs font-medium text-gray-500 mb-1">平均睡眠时长（小时）</label><input type="number" id="input-sleep" placeholder="7" class="w-full p-2 rounded border border-gray-200 text-sm" oninput="updateDashboard()"></div>
+                                <div><label class="block text-xs font-medium text-gray-500 mb-1">运动频率（次/周）</label><input type="number" id="input-exercise" placeholder="3" class="w-full p-2 rounded border border-gray-200 text-sm" oninput="updateDashboard()"></div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">月度储蓄率 (%)</label>
+                                <input type="range" id="input-savings" min="0" max="100" value="20" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="document.getElementById('savings-val').textContent=this.value+'%';updateDashboard()">
+                                <div class="flex justify-between text-xs text-gray-400 mt-1"><span>0%</span><span id="savings-val">20%</span><span>100%</span></div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div><label class="block text-xs font-medium text-gray-500 mb-1">深度工作比（%）</label><input type="number" id="input-focus" placeholder="40" class="w-full p-2 rounded border border-gray-200 text-sm" oninput="updateDashboard()"></div>
+                                <div><label class="block text-xs font-medium text-gray-500 mb-1">阅读量（本/年）</label><input type="number" id="input-books" placeholder="12" class="w-full p-2 rounded border border-gray-200 text-sm" oninput="updateDashboard()"></div>
+                                <div><label class="block text-xs font-medium text-gray-500 mb-1">深度交流（次/年）</label><input type="number" id="input-connections" placeholder="24" class="w-full p-2 rounded border border-gray-200 text-sm" oninput="updateDashboard()"></div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div id="wizard-step-4" class="wizard-content hidden space-y-3">
+                            <h3 class="text-base font-semibold mb-2">第四步：社会绩效 (关系与贡献)</h3>
+                            <label class="block text-sm font-medium text-gray-700">核心关系维护</label>
+                            <textarea id="input-relationships" rows="2" placeholder="记录与家人、挚友的高质量互动..." class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm"></textarea>
+                            <label class="block text-sm font-medium text-gray-700 mt-3">社区贡献与发展</label>
+                            <textarea id="input-contribution" rows="2" placeholder="分享知识、志愿服务、公益参与..." class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm"></textarea>
+                            <label class="block text-sm font-medium text-gray-700 mt-3">个人品牌信誉</label>
+                            <input type="text" id="input-brand" placeholder="一句话定义您的独特价值" class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm">
+                        </div>
+
+                        <!-- Step 5 -->
+                        <div id="wizard-step-5" class="wizard-content hidden space-y-3">
+                            <h3 class="text-base font-semibold mb-2">第五步：目标与附录</h3>
+                            <label class="block text-sm font-medium text-gray-700">下周期SMART目标</label>
+                            <textarea id="input-goals" rows="3" placeholder="具体、可衡量、可实现、相关、有时限..." class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm"></textarea>
+                            <label class="block text-sm font-medium text-gray-700 mt-3">感恩清单 / 启发书单</label>
+                            <textarea id="input-gratitude" rows="2" placeholder="记录年度感激的人事物..." class="w-full p-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-400 focus:outline-none text-sm"></textarea>
+                            <div class="pt-4 flex gap-3">
+                                <button onclick="generateReport()" class="flex-1 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition">生成报告</button>
+                                <button onclick="downloadPDF()" id="download-btn" class="px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>下载PDF</button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between mt-6 pt-4 border-t border-gray-100">
+                            <button id="prev-btn" class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed" disabled>← 上一步</button>
+                            <button id="next-btn" class="px-4 py-2 text-sm font-medium text-gray-900 hover:text-gray-600">下一步 →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Guide & Preview -->
+                <div class="lg:w-1/2 space-y-6 reveal" style="transition-delay:0.16s">
+                    <div class="glass-card p-6" id="guide-panel">
+                        <h3 class="text-base font-semibold mb-3">💡 编制指南与示例</h3>
+                        <div id="guide-content" class="text-sm text-gray-600 space-y-3"></div>
+                    </div>
+                    <div class="glass-card p-6">
+                        <h3 class="text-base font-semibold mb-3">📊 实时预览</h3>
+                        <div id="dashboard-area" class="dashboard-preview">
+                            <p class="text-gray-400 text-sm text-center py-8">填写第三步数据后将生成个性化仪表盘</p>
+                        </div>
+                    </div>
+                    <div id="report-preview-container" class="glass-card p-6 hidden">
+                        <h3 class="text-base font-semibold mb-3">📄 报告预览</h3>
+                        <div id="report-content" class="report-page border border-gray-200 rounded-lg max-h-[700px] overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Creator's Log -->
+    <section id="log" class="py-20 bg-gray-50/50">
+        <div class="max-w-3xl mx-auto px-6 lg:px-8">
+            <div class="text-center mb-16 reveal">
+                <h2 class="text-3xl font-bold mb-3">创作者日志</h2>
+                <p class="text-gray-400 italic text-sm">记录思考，连接实践</p>
+            </div>
+            <article class="reveal" style="transition-delay:0.08s">
+                <div class="quote-highlight">"问苍茫大地，谁主沉浮？"</div>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">近一个世纪前，青年毛泽东的叩问，是关于时代与个人的宏大命题。今天，当可持续发展成为新的时代潮涌，每个个体与企业也面临着相似的追问：我们如何自处，又如何为继？</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">我的探索始于一个具体的交点。我所学的专业是环境工程，并辅修碳中和与碳管理，这让我对"发展"与"环境"的共生关系有着本能的关注。在参与ESG理念下石油化工行业信息披露研究课题时，我们发现积极发布ESG报告的，多是资源充沛的头部企业。而数量庞大的中小企业，或困于不知从何下手，或苦于缺乏专业团队与预算，往往对这份本应用于"自我审视"和"持续改进"的报告望而却步。</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">我坚信，ESG理念不在于妆点门面，而应成为企业强健筋骨、行稳致远的"内功"。一份好的报告，其编制过程本身，就是一次对企业资源消耗、员工福祉、供应链韧性、治理效能的全方位"体检"。</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">改变的起点，或许在于降低行动的门槛。"ESG SketchHub"便源于此念。"Sketch"是素描，是勾勒，寓意从零到一的构建起点；"Hub"是中心，是连接，期待成为方法与实践的汇聚之地。</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">然而，企业的可持续，根基在于人的可持续。在为企业研究解决方案的同时，我也将目光投向自身，像经营一家企业一样经营自己。于是，"个人ESG报告编制"成为了网站的另一个核心。</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">设计这个网站，我心中唯一的标准是"有用"。因此，我极力摒弃浮华的辞藻与空洞的论述，追求工具书般的明晰与直接。这个网站不替代思考，它只试图武装思考。</p>
+                <p class="text-gray-600 leading-relaxed mb-6 text-sm">此刻的"ESG SketchHub"只是一个雏形。我铺设的不是一座封闭的花园，而是一片开放的空地，并邀请人们带来自己的砖石。它的最终形态，不取决于我，而取决于有多少人愿意一同加入这场实践。</p>
+                <div class="quote-highlight border-gray-300">雄关漫道真如铁，而今迈步从头越。我相信，当无数个体与企业拥有了审视、管理并革新自身系统的清晰工具与自觉时，我们所共同追寻的可持续未来，便不再是一个遥远的口号，而是一种由内而外、扎实生长的韧性力量。</div>
+            </article>
+            <div class="mt-16 glass-card p-8 text-center reveal" style="transition-delay:0.16s">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gray-300 to-gray-500 mx-auto mb-4 flex items-center justify-center text-white text-xl font-bold">黄</div>
+                <h3 class="text-lg font-bold mb-1">黄佳</h3>
+                <p class="text-gray-500 text-sm mb-3">ESG SketchHub 创始人 | 环境工程 & 碳中和专业</p>
+                <p class="text-gray-600 text-sm max-w-md mx-auto mb-4">致力于将复杂的ESG标准转化为可执行的管理工具。</p>
+                <div class="flex justify-center gap-3 text-xs text-gray-400"><span>项目发起：2026年4月18日</span><span>·</span><span>持续迭代中</span></div>
+            </div>
+            <div class="flex justify-between mt-10 text-sm font-medium text-gray-500 reveal" style="transition-delay:0.2s">
+                <a href="#home" class="hover:text-gray-900 transition">← 返回首页</a>
+                <a href="#corporate" class="hover:text-gray-900 transition">探索企业ESG工具 →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 border-t border-gray-100 py-10">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-5 h-5 rounded bg-blue-500 flex items-center justify-center text-white text-[8px] font-bold">ESG</div>
+                <span class="font-semibold text-gray-700 text-sm">ESG SketchHub</span>
+            </div>
+            <div class="text-xs text-gray-400 text-center"><p>© 2026 ESG SketchHub. All rights reserved.</p></div>
+        </div>
+    </footer>
+
+    <script>
+    // TOC Data
+    const tocData = [
+        { id:'corp-1', title:'第一部分：开篇与总览' },
+        { id:'corp-2', title:'第二部分：治理与战略' },
+        { id:'corp-3', title:'第三部分：环境绩效 (E)' },
+        { id:'corp-4', title:'第四部分：社会绩效 (S)' },
+        { id:'corp-5', title:'第五部分：相关治理 (G)' },
+        { id:'corp-6', title:'第六部分：指标与目标' },
+        { id:'corp-7', title:'第七部分：附录与索引' }
+    ];
+    const tocContainer = document.getElementById('corporate-toc');
+    tocData.forEach(item => {
+        const link = document.createElement('div');
+        link.className = 'toc-item';
+        link.dataset.target = item.id;
+        link.textContent = item.title;
+        link.onclick = () => document.getElementById(item.id).scrollIntoView({behavior:'smooth',block:'start'});
+        tocContainer.appendChild(link);
+    });
+
+    // Scroll Spy
+    const sections = document.querySelectorAll('#corporate-content > div');
+    const tocItems = document.querySelectorAll('.toc-item');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            if (pageYOffset >= (section.offsetTop - 120)) current = section.getAttribute('id');
+        });
+        tocItems.forEach(item => {
+            item.classList.remove('active');
+            if (item.dataset.target === current) item.classList.add('active');
+        });
+    });
+
+    // Reveal on Scroll
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // Card Glow
+    function cardGlow(e, el) {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty('--mx', ((e.clientX - rect.left) / rect.width * 100) + '%');
+        el.style.setProperty('--my', ((e.clientY - rect.top) / rect.height * 100) + '%');
+    }
+
+    // Mobile Menu
+    function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('open'); }
+
+    // Nav Active
+    const navLinks = document.querySelectorAll('.nav-link');
+    window.addEventListener('scroll', () => {
+        let cs = '';
+        ['home','corporate','personal','log'].forEach(id => {
+            const s = document.getElementById(id);
+            if (s && window.scrollY >= s.offsetTop - 200) cs = id;
+        });
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + cs) link.classList.add('active');
+        });
+    });
+
+    // Personal Wizard
+    let currentStep = 1;
+    const totalSteps = 5;
+    const stepTitles = ['报告概览','治理与战略','环境绩效','社会绩效','目标与附录'];
+    const stepGuides = [
+        `<p><strong>核心心态：</strong>诚实地面对自己。这是给自己看的战略文件，追求平衡与可持续发展，接受不完美。</p>
+        <p><strong>个人宣言技巧：</strong>用一句有力的话开头。采用"金字塔"图示：顶尖是愿景，中间层是价值观，地基是使命。</p>
+        <p class="italic text-gray-500 bg-gray-50 p-3 rounded border-l-2 border-gray-300 mt-2">"为复杂世界创造简单答案"<br>我的价值观根植于好奇、共情与韧性...</p>`,
+        `<p><strong>内在董事会隐喻：</strong>将内心不同的声音视为董事会成员，展现您的决策是平衡、深思熟虑的结果。</p>
+        <p><strong>实质性议题矩阵：</strong>绘制坐标轴。X轴：对各利益相关方的重要性。Y轴：对个人长期价值的重要性。</p>
+        <p class="text-xs text-gray-400 mt-2">提示：每个议题用气泡表示，气泡大小代表投入度或满意度。</p>`,
+        `<p><strong>资源管理与效率：</strong>用数据证明您不是靠透支身体来运转，而是建立了可持续的能量再生系统。</p>
+        <p><strong>能量管理：</strong>收集睡眠、运动数据。<strong>财务管理：</strong>关注储蓄率。<strong>注意力管理：</strong>计算"深度工作比"。</p>`,
+        `<p><strong>核心关系维护：</strong>评估与家人、挚友、职场网络的链接质量。</p>
+        <p><strong>个人产出与品牌：</strong>您的工作是否可靠、高品质？您是否建立了"说到做到"的信誉？</p>
+        <p><strong>社区贡献：</strong>记录志愿服务、知识分享与公益参与。</p>`,
+        `<p><strong>上周期目标回顾：</strong>以成长型思维，客观评估过去。重点不是评判，而是归因与学习。</p>
+        <p><strong>下周期SMART目标：</strong>具体、可衡量、可实现、相关、有时限。</p>
+        <p><strong>附录：</strong>年度重大事件时间线、感恩清单、启发书单。</p>`
+    ];
+
+    let userData = { period:'', declaration:'', style:'极简数据流', issues:[], boardMembers:[], sleep:0, exercise:0, savings:20, focus:0, books:0, connections:0, relationships:'', contribution:'', brand:'', goals:'', gratitude:'' };
+
+    function updateWizard() {
+        document.querySelectorAll('.wizard-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('wizard-step-' + currentStep).classList.remove('hidden');
+        document.getElementById('step-number').textContent = currentStep;
+        document.getElementById('step-title').textContent = stepTitles[currentStep - 1];
+        document.getElementById('guide-content').innerHTML = stepGuides[currentStep - 1];
+        document.querySelectorAll('.step-indicator').forEach((ind, idx) => {
+            ind.classList.remove('active','completed');
+            if (idx + 1 === currentStep) ind.classList.add('active');
+            else if (idx + 1 < currentStep) ind.classList.add('completed');
+        });
+        document.getElementById('prev-btn').disabled = currentStep === 1;
+        const nb = document.getElementById('next-btn');
+        nb.textContent = currentStep === totalSteps ? '完成' : '下一步 →';
+        nb.classList.toggle('text-green-600', currentStep === totalSteps);
+    }
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+        if (currentStep < totalSteps) {
+            if (currentStep === 1) { userData.period = document.getElementById('input-period').value; userData.declaration = document.getElementById('input-declaration').value; }
+            else if (currentStep === 2) { userData.issues = Array.from(document.querySelectorAll('.issue-tag.selected')).map(el => el.textContent); userData.boardMembers = Array.from(document.querySelectorAll('.board-member:checked')).map(el => el.value); }
+            else if (currentStep === 3) { userData.sleep = document.getElementById('input-sleep').value || 0; userData.exercise = document.getElementById('input-exercise').value || 0; userData.savings = document.getElementById('input-savings').value || 20; userData.focus = document.getElementById('input-focus').value || 0; userData.books = document.getElementById('input-books').value || 0; userData.connections = document.getElementById('input-connections').value || 0; }
+            else if (currentStep === 4) { userData.relationships = document.getElementById('input-relationships').value; userData.contribution = document.getElementById('input-contribution').value; userData.brand = document.getElementById('input-brand').value; }
+            currentStep++;
+            updateWizard();
+        } else {
+            userData.goals = document.getElementById('input-goals').value;
+            userData.gratitude = document.getElementById('input-gratitude').value;
+            generateReport();
+        }
+    });
+    document.getElementById('prev-btn').addEventListener('click', () => { if (currentStep > 1) { currentStep--; updateWizard(); } });
+
+    function toggleIssue(el) {
+        el.classList.toggle('selected');
+        if (el.classList.contains('selected')) { el.classList.remove('bg-gray-50','text-gray-600','border-gray-200'); el.classList.add('bg-blue-50','text-blue-600','border-blue-200'); }
+        else { el.classList.add('bg-gray-50','text-gray-600','border-gray-200'); el.classList.remove('bg-blue-50','text-blue-600','border-blue-200'); }
+    }
+    function selectStyle(el) {
+        document.querySelectorAll('.style-btn').forEach(b => { b.classList.remove('bg-gray-900','text-white'); b.classList.add('bg-gray-100'); });
+        el.classList.remove('bg-gray-100'); el.classList.add('bg-gray-900','text-white');
+        userData.style = el.textContent;
+    }
+
+    // Charts
+    let dashChart = null, radarChart = null;
+    function updateDashboard() {
+        const sl = parseFloat(document.getElementById('input-sleep').value) || 0;
+        const ex = parseFloat(document.getElementById('input-exercise').value) || 0;
+        const sv = parseFloat(document.getElementById('input-savings').value) || 0;
+        const fc = parseFloat(document.getElementById('input-focus').value) || 0;
+        const bk = parseFloat(document.getElementById('input-books').value) || 0;
+        const cn = parseFloat(document.getElementById('input-connections').value) || 0;
+        if (!sl && !ex && !sv && !fc && !bk && !cn) {
+            document.getElementById('dashboard-area').innerHTML = '<p class="text-gray-400 text-sm text-center py-8">填写数据后将生成个性化仪表盘</p>';
+            if (dashChart) { dashChart.destroy(); dashChart = null; }
+            if (radarChart) { radarChart.destroy(); radarChart = null; }
+            return;
+        }
+        const sn = Math.min((sl/10)*100,100), en = Math.min((ex/7)*100,100), fn = Math.min(fc,100), bn = Math.min((bk/24)*100,100), cn2 = Math.min((cn/52)*100,100);
+        document.getElementById('dashboard-area').innerHTML = `
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <div class="bg-gray-50 p-3 rounded-lg text-center"><div class="text-2xl font-bold text-gray-800">${sl}h</div><div class="text-xs text-gray-500">平均睡眠</div></div>
+                <div class="bg-gray-50 p-3 rounded-lg text-center"><div class="text-2xl font-bold text-gray-800">${ex}次</div><div class="text-xs text-gray-500">每周运动</div></div>
+                <div class="bg-gray-50 p-3 rounded-lg text-center"><div class="text-2xl font-bold text-gray-800">${sv}%</div><div class="text-xs text-gray-500">储蓄率</div></div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="chart-container"><canvas id="radar-chart"></canvas></div>
+                <div class="chart-container"><canvas id="bar-chart"></canvas></div>
+            </div>`;
+        if (dashChart) { dashChart.destroy(); }
+        if (radarChart) { radarChart.destroy(); }
+        radarChart = new Chart(document.getElementById('radar-chart').getContext('2d'), {
+            type: 'radar', data: { labels: ['睡眠','运动','专注','阅读','社交'], datasets: [{ label: '个人ESG指数', data: [sn,en,fn,bn,cn2], backgroundColor: 'rgba(0,113,227,0.1)', borderColor: 'rgba(0,113,227,0.5)', borderWidth: 2, pointBackgroundColor: 'rgba(0,113,227,0.7)' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: 'rgba(0,0,0,0.04)' }, pointLabels: { font: { size: 10 } } } } }
+        });
+        dashChart = new Chart(document.getElementById('bar-chart').getContext('2d'), {
+            type: 'bar', data: { labels: ['睡眠','运动','专注','阅读','社交'], datasets: [{ label: '评分', data: [sn,en,fn,bn,cn2], backgroundColor: ['rgba(0,113,227,0.5)','rgba(52,199,89,0.5)','rgba(0,113,227,0.5)','rgba(52,199,89,0.5)','rgba(0,113,227,0.5)'], borderRadius: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } } }
+        });
+    }
+
+    // Generate Report
+    function generateReport() {
+        userData.period = document.getElementById('input-period').value || '未填写';
+        userData.declaration = document.getElementById('input-declaration').value || '未填写';
+        userData.sleep = document.getElementById('input-sleep').value || 0;
+        userData.exercise = document.getElementById('input-exercise').value || 0;
+        userData.savings = document.getElementById('input-savings').value || 0;
+        userData.focus = document.getElementById('input-focus').value || 0;
+        userData.books = document.getElementById('input-books').value || 0;
+        userData.connections = document.getElementById('input-connections').value || 0;
+        userData.relationships = document.getElementById('input-relationships').value || '未填写';
+        userData.contribution = document.getElementById('input-contribution').value || '未填写';
+        userData.brand = document.getElementById('input-brand').value || '未填写';
+        userData.goals = document.getElementById('input-goals').value || '未填写';
+        userData.gratitude = document.getElementById('input-gratitude').value || '未填写';
+        userData.issues = Array.from(document.querySelectorAll('.issue-tag.selected')).map(el => el.textContent);
+        userData.boardMembers = Array.from(document.querySelectorAll('.board-member:checked')).map(el => el.value);
+
+        const rc = document.getElementById('report-content');
+        const today = new Date().toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric' });
+        const sn = Math.min((parseFloat(userData.sleep)/10)*100,100), en = Math.min((parseFloat(userData.exercise)/7)*100,100), fn = Math.min(parseFloat(userData.focus),100), bn = Math.min((parseFloat(userData.books)/24)*100,100), cn = Math.min((parseFloat(userData.connections)/52)*100,100);
+        const ov = Math.round((sn + en + fn + bn + cn + parseFloat(userData.savings)) / 6);
+        let grade = ov >= 80 ? '优秀' : ov >= 60 ? '良好' : ov >= 40 ? '一般' : '待改进';
+
+        rc.innerHTML = `
+            <div style="text-align:center;margin-bottom:32px;padding-bottom:24px;border-bottom:2px solid #0071e3">
+                <h1 style="font-size:22px;font-weight:700;margin-bottom:4px;color:#1d1d1f">个人可持续发展报告</h1>
+                <p style="color:#86868b;font-size:13px;margin-bottom:12px">Personal Sustainability Report</p>
+                <div style="display:inline-block;padding:8px 20px;background:#f5f5f7;border-radius:8px"><span style="font-size:11px;color:#86868b">报告周期</span><br><span style="font-weight:600;font-size:13px">${userData.period}</span></div>
+            </div>
+            <h2 style="font-size:16px;font-weight:600;margin-top:24px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;color:#1d1d1f">第一部分：报告概览</h2>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">个人宣言</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.declaration}</p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">实质性议题</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.issues.length > 0 ? userData.issues.join('、') : '未选择'}</p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">内在董事会</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.boardMembers.length > 0 ? userData.boardMembers.join('、') : '未选择'}</p>
+            <h2 style="font-size:16px;font-weight:600;margin-top:24px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;color:#1d1d1f">第二部分：环境绩效（个人资源管理）</h2>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">能量管理</h3>
+            <table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px">
+                <tr style="background:#f5f5f7"><th style="border:1px solid #ddd;padding:8px;text-align:left">指标</th><th style="border:1px solid #ddd;padding:8px;text-align:center">数值</th><th style="border:1px solid #ddd;padding:8px;text-align:center">评分</th></tr>
+                <tr><td style="border:1px solid #ddd;padding:8px">平均睡眠时长</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${userData.sleep} 小时</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${Math.round(sn)}分</td></tr>
+                <tr><td style="border:1px solid #ddd;padding:8px">运动频率</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${userData.exercise} 次/周</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${Math.round(en)}分</td></tr>
+                <tr><td style="border:1px solid #ddd;padding:8px">深度工作比</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${userData.focus}%</td><td style="border:1px solid #ddd;padding:8px;text-align:center">${Math.round(fn)}分</td></tr>
+            </table>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">财务管理</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">月度储蓄率：<strong>${userData.savings}%</strong></p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">学习与成长</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">年度阅读量：<strong>${userData.books} 本</strong> ｜ 深度交流：<strong>${userData.connections} 次</strong></p>
+            <h2 style="font-size:16px;font-weight:600;margin-top:24px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;color:#1d1d1f">第三部分：社会绩效（关系与贡献）</h2>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">核心关系维护</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.relationships}</p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">社区贡献</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.contribution}</p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">个人品牌</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.brand}</p>
+            <h2 style="font-size:16px;font-weight:600;margin-top:24px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;color:#1d1d1f">第四部分：综合评估</h2>
+            <div style="text-align:center;padding:20px;background:#f5f5f7;border-radius:12px;margin:14px 0">
+                <div style="font-size:40px;font-weight:700;color:#1d1d1f">${ov}</div>
+                <div style="font-size:12px;color:#86868b;margin-top:2px">综合可持续发展指数</div>
+                <div style="display:inline-block;margin-top:10px;padding:3px 14px;background:${ov>=60?'#e8f5e9':'#fff8e1'};color:${ov>=60?'#2e7d32':'#f57f17'};border-radius:20px;font-size:13px;font-weight:600">${grade}</div>
+            </div>
+            <h2 style="font-size:16px;font-weight:600;margin-top:24px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e5e5e5;color:#1d1d1f">第五部分：未来目标与附录</h2>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">下周期SMART目标</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.goals}</p>
+            <h3 style="font-size:14px;font-weight:600;margin-top:14px;margin-bottom:6px">感恩清单 / 启发书单</h3>
+            <p style="line-height:1.8;color:#333;font-size:13px">${userData.gratitude}</p>
+            <div style="margin-top:32px;padding-top:14px;border-top:1px solid #e5e5e5;text-align:center;color:#86868b;font-size:11px">
+                <p>本报告由 ESG SketchHub 个人可持续发展工具生成</p>
+                <p>生成日期：${today}</p>
+            </div>`;
+
+        document.getElementById('report-preview-container').classList.remove('hidden');
+        document.getElementById('download-btn').disabled = false;
+        document.getElementById('report-preview-container').scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+
+    // Download PDF - Fixed for full content
+    async function downloadPDF() {
+        const { jsPDF } = window.jspdf;
+        const reportEl = document.getElementById('report-content');
+        const btn = document.getElementById('download-btn');
+        const origText = btn.textContent;
+        btn.textContent = '生成中...';
+        btn.disabled = true;
+
+        try {
+            const canvas = await html2canvas(reportEl, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: reportEl.scrollWidth,
+                windowHeight: reportEl.scrollHeight
+            });
+
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const margin = 10;
+            const contentW = pageW - 2 * margin;
+            const ratio = canvas.width / canvas.height;
+            const imgH = contentW / ratio;
+
+            let y = margin;
+            let remainingH = imgH;
+
+            // Draw first page
+            pdf.addImage(imgData, 'PNG', margin, y, contentW, imgH);
+            remainingH -= (pageH - 2 * margin);
+
+            while (remainingH > 0) {
+                pdf.addPage();
+                y = y - (pageH - 2 * margin);
+                pdf.addImage(imgData, 'PNG', margin, y, contentW, imgH);
+                remainingH -= (pageH - 2 * margin);
+            }
+
+            const date = new Date().toISOString().slice(0, 10);
+            pdf.save(`个人可持续发展报告_${date}.pdf`);
+        } catch (e) {
+            console.error('PDF生成失败:', e);
+            alert('PDF生成失败，请重试');
+        } finally {
+            btn.textContent = origText;
+            btn.disabled = false;
+        }
+    }
+
+    // Init
+    updateWizard();
+    document.getElementById('guide-content').innerHTML = stepGuides[0];
+    </script>
+</body>
+</html>
+
